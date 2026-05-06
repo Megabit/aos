@@ -7,7 +7,7 @@ function containsAOSNode(nodes) {
   for (i = 0; i < nodes.length; i += 1) {
     currentNode = nodes[i];
 
-    if (currentNode.dataset && currentNode.dataset.aos) {
+    if (currentNode.hasAttribute && currentNode.hasAttribute('data-aos')) {
       return true;
     }
 

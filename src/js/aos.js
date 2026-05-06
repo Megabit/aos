@@ -305,10 +305,11 @@ const init = function init(settings) {
   setupStartEvent();
 
   if (
-    options.startEvent === 'DOMContentLoaded' &&
-    ['complete', 'interactive'].indexOf(document.readyState) > -1
+    (options.startEvent === 'DOMContentLoaded' &&
+      ['complete', 'interactive'].indexOf(document.readyState) > -1) ||
+    (options.startEvent === 'load' && document.readyState === 'complete')
   ) {
-    // Initialize AOS if default startEvent was already fired
+    // Initialize AOS if the configured start event was already fired
     refresh(true);
   }
 

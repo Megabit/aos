@@ -36,6 +36,9 @@ const prepare = function($elements, options) {
 
     setStyleProperty(el.node, '--aos-duration', toCssTime(duration));
     setStyleProperty(el.node, '--aos-delay', toCssTime(delay));
+    el.animated = animatedClassNames.some(className =>
+      el.node.classList.contains(className)
+    );
 
     el.position = {
       in: getPositionIn(el.node, options.offset, options.anchorPlacement),
