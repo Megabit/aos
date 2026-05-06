@@ -22,6 +22,13 @@ import elements from './helpers/elements';
  */
 let $aosElements = [];
 let initialized = false;
+let scrollHandler = null;
+let resizeHandler = null;
+let orientationChangeHandler = null;
+let startEventHandler = null;
+let startEventName = null;
+let startEventTarget = null;
+let passiveEventListenerOptions;
 
 /**
  * Default options
@@ -48,21 +55,135 @@ let options = {
 // http://browserhacks.com/#hack-e71d8692f65334173fee715c222cb805
 const isBrowserNotSupported = () => document.all && !window.atob;
 
+const toCssTime = value => {
+  const numberValue = Number(value);
+  return isNaN(numberValue) ? value : `${numberValue}ms`;
+};
+
+const setStyleProperty = (node, property, value) => {
+  if (typeof value === 'undefined' || value === null || !node || !node.style) {
+    return;
+  }
+
+  node.style.setProperty(property, value);
+};
+
+const setGlobalOptions = () => {
+  const body = document.querySelector('body');
+
+  if (!body) return;
+
+  body.setAttribute('data-aos-easing', options.easing);
+  body.setAttribute('data-aos-duration', options.duration);
+  body.setAttribute('data-aos-delay', options.delay);
+
+  setStyleProperty(body, '--aos-duration', toCssTime(options.duration));
+  setStyleProperty(body, '--aos-delay', toCssTime(options.delay));
+};
+
+const getPassiveEventListenerOptions = () => {
+  if (typeof passiveEventListenerOptions !== 'undefined') {
+    return passiveEventListenerOptions;
+  }
+
+  passiveEventListenerOptions = false;
+
+  try {
+    const options = Object.defineProperty({}, 'passive', {
+      get() {
+        passiveEventListenerOptions = { passive: true };
+        return true;
+      }
+    });
+
+    window.addEventListener('test', null, options);
+    window.removeEventListener('test', null, options);
+  } catch (e) {}
+
+  return passiveEventListenerOptions;
+};
+
+const setupEventListeners = () => {
+  if (scrollHandler) {
+    window.removeEventListener(
+      'scroll',
+      scrollHandler,
+      getPassiveEventListenerOptions()
+    );
+  }
+
+  if (resizeHandler) {
+    window.removeEventListener('resize', resizeHandler);
+  }
+
+  if (orientationChangeHandler) {
+    window.removeEventListener('orientationchange', orientationChangeHandler);
+  }
+
+  scrollHandler = throttle(() => {
+    handleScroll($aosElements);
+  }, options.throttleDelay);
+
+  resizeHandler = debounce(refresh, options.debounceDelay, true);
+  orientationChangeHandler = debounce(refresh, options.debounceDelay, true);
+
+  window.addEventListener(
+    'scroll',
+    scrollHandler,
+    getPassiveEventListenerOptions()
+  );
+  window.addEventListener('resize', resizeHandler);
+  window.addEventListener('orientationchange', orientationChangeHandler);
+};
+
+const removeEventListeners = () => {
+  if (scrollHandler) {
+    window.removeEventListener(
+      'scroll',
+      scrollHandler,
+      getPassiveEventListenerOptions()
+    );
+    scrollHandler = null;
+  }
+
+  if (resizeHandler) {
+    window.removeEventListener('resize', resizeHandler);
+    resizeHandler = null;
+  }
+
+  if (orientationChangeHandler) {
+    window.removeEventListener('orientationchange', orientationChangeHandler);
+    orientationChangeHandler = null;
+  }
+
+  if (startEventHandler && startEventTarget) {
+    startEventTarget.removeEventListener(startEventName, startEventHandler);
+    startEventHandler = null;
+    startEventName = null;
+    startEventTarget = null;
+  }
+};
+
+const setupStartEvent = () => {
+  if (startEventHandler && startEventTarget) {
+    startEventTarget.removeEventListener(startEventName, startEventHandler);
+  }
+
+  const isCustomStartEvent =
+    ['DOMContentLoaded', 'load'].indexOf(options.startEvent) === -1;
+
+  startEventName = isCustomStartEvent ? options.startEvent : 'load';
+  startEventTarget = isCustomStartEvent ? document : window;
+  startEventHandler = () => refresh(true);
+
+  startEventTarget.addEventListener(startEventName, startEventHandler);
+};
+
 const initializeScroll = function initializeScroll() {
   // Extend elements objects in $aosElements with their positions
   $aosElements = prepare($aosElements, options);
   // Perform scroll event, to refresh view and show/hide elements
   handleScroll($aosElements);
-
-  /**
-   * Handle scroll event to animate elements on scroll
-   */
-  window.addEventListener(
-    'scroll',
-    throttle(() => {
-      handleScroll($aosElements, options.once);
-    }, options.throttleDelay)
-  );
 
   return $aosElements;
 };
@@ -84,6 +205,8 @@ const refreshHard = function refreshHard() {
   $aosElements = elements();
 
   if (isDisabled(options.disable) || isBrowserNotSupported()) {
+    removeEventListeners();
+    observer.remove();
     return disable();
   }
 
@@ -140,6 +263,16 @@ const init = function init(settings) {
   $aosElements = elements();
 
   /**
+   * Don't init plugin if option `disable` is set
+   * or when browser is not supported
+   */
+  if (isDisabled(options.disable) || isBrowserNotSupported()) {
+    removeEventListeners();
+    observer.remove();
+    return disable();
+  }
+
+  /**
    * Disable mutation observing if not supported
    */
   if (!options.disableMutationObserver && !observer.isSupported()) {
@@ -161,40 +294,15 @@ const init = function init(settings) {
   }
 
   /**
-   * Don't init plugin if option `disable` is set
-   * or when browser is not supported
-   */
-  if (isDisabled(options.disable) || isBrowserNotSupported()) {
-    return disable();
-  }
-
-  /**
    * Set global settings on body, based on options
    * so CSS can use it
    */
-  document
-    .querySelector('body')
-    .setAttribute('data-aos-easing', options.easing);
-
-  document
-    .querySelector('body')
-    .setAttribute('data-aos-duration', options.duration);
-
-  document.querySelector('body').setAttribute('data-aos-delay', options.delay);
+  setGlobalOptions();
 
   /**
    * Handle initializing
    */
-  if (['DOMContentLoaded', 'load'].indexOf(options.startEvent) === -1) {
-    // Listen to options.startEvent and initialize AOS
-    document.addEventListener(options.startEvent, function() {
-      refresh(true);
-    });
-  } else {
-    window.addEventListener('load', function() {
-      refresh(true);
-    });
-  }
+  setupStartEvent();
 
   if (
     options.startEvent === 'DOMContentLoaded' &&
@@ -207,15 +315,7 @@ const init = function init(settings) {
   /**
    * Refresh plugin on window resize or orientation change
    */
-  window.addEventListener(
-    'resize',
-    debounce(refresh, options.debounceDelay, true)
-  );
-
-  window.addEventListener(
-    'orientationchange',
-    debounce(refresh, options.debounceDelay, true)
-  );
+  setupEventListeners();
 
   return $aosElements;
 };

@@ -85,8 +85,8 @@ AOS.init({
 
   // Settings that can be overridden on per-element basis, by `data-aos-*` attributes:
   offset: 120, // offset (in px) from the original trigger point
-  delay: 0, // values from 0 to 3000, with step 50ms
-  duration: 400, // values from 0 to 3000, with step 50ms
+  delay: 0, // values in ms
+  duration: 400, // values in ms
   easing: 'ease', // default easing for AOS animations
   once: false, // whether animation should happen only once - while scrolling down
   mirror: false, // whether elements should animate out while scrolling past them
@@ -257,23 +257,13 @@ External libraries however don't care too much about animation state before the 
 
 #### setting: `duration`, `delay`
 
-Duration and delay accept values from 50 to 3000, with step 50ms, it's because those are handled by css, and to not make css longer than it is already I implemented only a subset. I believe those should cover most cases.
+Duration and delay are written to CSS custom properties in modern browsers, so arbitrary millisecond values work globally and per element:
 
-If not, you can write simple CSS that will add another duration, for example:
-
-```css
-  body[data-aos-duration='4000'] [data-aos],
-  [data-aos][data-aos][data-aos-duration='4000'] {
-    transition-duration: 4000ms;
-  }
-```
-This code will add 4000ms duration available for you to set on AOS elements, or to set as global duration while initializing AOS script.
-Notice that double `[data-aos][data-aos]` - it's not a mistake, it is a trick, to make individual settings more important than global, without need to write ugly "!important" there :)
-
-Example usage:
 ```html
-  <div data-aos="fade-in" data-aos-duration="4000"></div>
+  <div data-aos="fade-in" data-aos-duration="4000" data-aos-delay="125"></div>
 ```
+
+The generated 50ms-step CSS rules are still present as a fallback for older browsers without CSS custom property support.
 
 ---
 
