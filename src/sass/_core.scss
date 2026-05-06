@@ -15,11 +15,29 @@
       }
     }
   }
+
+  transition-duration: var(--aos-duration, 400ms);
+  transition-delay: 0s;
+
+  &.aos-animate {
+    transition-delay: var(--aos-delay, 0s);
+  }
 }
 
 [data-aos] {
   pointer-events: none;
   &.aos-animate {
     pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-aos],
+  [data-aos].aos-animate {
+    opacity: 1 !important;
+    transform: none !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+    visibility: visible !important;
   }
 }

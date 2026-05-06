@@ -5,10 +5,30 @@ import postcss from 'rollup-plugin-postcss';
 import uglify from 'rollup-plugin-uglify';
 import autoprefixer from 'autoprefixer';
 import cssnano from 'cssnano';
+import sass from 'sass';
+import { pathToFileURL } from 'url';
 import pkg from './package.json';
+
+const sassLoader = {
+  name: 'sass',
+  test: /\.s[ac]ss$/,
+  process({ code }) {
+    const result = sass.compileString(code, {
+      url: pathToFileURL(this.id),
+      syntax: /\.sass$/.test(this.id) ? 'indented' : 'scss',
+      sourceMap: Boolean(this.sourceMap)
+    });
+
+    return {
+      code: result.css,
+      map: result.sourceMap
+    };
+  }
+};
 
 const transformStyles = postcss({
   extract: 'dist/aos.css',
+  loaders: [sassLoader],
   plugins: [autoprefixer, cssnano]
 });
 

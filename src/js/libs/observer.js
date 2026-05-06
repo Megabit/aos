@@ -1,4 +1,5 @@
 let callback = () => {};
+let observer = null;
 
 function containsAOSNode(nodes) {
   let i, currentNode, result;
@@ -50,7 +51,11 @@ function ready(selector, fn) {
   const doc = window.document;
   const MutationObserver = getMutationObserver();
 
-  const observer = new MutationObserver(check);
+  if (observer) {
+    observer.disconnect();
+  }
+
+  observer = new MutationObserver(check);
   callback = fn;
 
   observer.observe(doc.documentElement, {
@@ -60,4 +65,13 @@ function ready(selector, fn) {
   });
 }
 
-export default { isSupported, ready };
+function remove() {
+  if (observer) {
+    observer.disconnect();
+    observer = null;
+  }
+
+  callback = () => {};
+}
+
+export default { isSupported, ready, remove };
